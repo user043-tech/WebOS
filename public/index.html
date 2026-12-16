@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WebOS</title>
+<meta name="claude:search" content="Browserbasierte Desktop-Oberfläche mit Konto und Serverspeicher, Sperrbildschirm, Fenstern, Taskleiste, Dateimanager mit Paket-Ansicht, Notizen, Rechner, Kalender, Timer, Umrechner, Passwort-Generator und App-Store mit Paket-Installation.">
+<style>
+:root{--bg:#0f1115;--panel:#181b22;--win:#1f232c;--line:#2c3240;--text:#e7eaf0;--muted:#8a93a6;--accent:#5b8cff;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:radial-gradient(circle at 30% 20%,#1d2a4a,var(--bg) 60%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none;min-width:0}
+.btn{padding:7px 12px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer;font-size:13px;white-space:nowrap}
+.btn.ghost{background:var(--line);color:var(--text)}
+.btn.on{background:var(--line);color:var(--muted)}
+.hidden{display:none!important}
+#desktop{position:absolute;inset:0 0 52px 0;padding:16px;display:grid;grid-template-rows:repeat(auto-fill,104px);grid-auto-flow:column;justify-content:start;align-content:start;gap:6px}
+.icon{width:96px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:12px;cursor:pointer;font-size:12px;user-select:none;text-align:center}
+.icon:hover{background:rgba(255,255,255,.06)}
+.tile{width:60px;height:60px;border-radius:16px;display:grid;place-items:center;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.tile svg{width:32px;height:32px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile.sm{width:48px;height:48px;border-radius:14px;box-shadow:none}
+.tile.sm svg{width:26px;height:26px}
+#taskbar{position:fixed;left:0;right:0;bottom:0;height:52px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 8px;z-index:900}
+#tasks{display:flex;gap:6px;overflow:hidden;flex:1;min-width:0}
+.tb{height:36px;padding:0 12px;border:0;border-radius:8px;background:transparent;cursor:pointer;font-size:13px;white-space:nowrap}
+.tb:hover,.tb.active{background:var(--win)}
+#startBtn{font-weight:600;color:var(--accent)}
+#clock{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;padding-right:8px}
+#startScreen{position:fixed;inset:0 0 52px 0;background:rgba(12,14,18,.94);backdrop-filter:blur(10px);display:none;flex-direction:column;align-items:center;padding:32px 24px;overflow:auto;z-index:800}
+#startScreen.open{display:flex}
+#startSearch{width:min(420px,100%);margin-bottom:28px;border-radius:99px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:14px;width:min(860px,100%)}
+.win{position:absolute;background:var(--win);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:calc(100vw - 16px)}
+.wh{height:34px;background:var(--panel);display:flex;align-items:center;padding:0 10px;cursor:move;font-size:13px;user-select:none;flex:none}
+.wh span{flex:1}
+.wh .x,.wh .mn,.wh .sv{background:none;border:0;color:var(--muted);cursor:pointer;font-size:18px;padding:0 6px}
+.wb{flex:1;padding:12px;overflow:auto;display:flex;flex-direction:column;min-height:0}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.row input{flex:1}
+textarea.pad{flex:1;width:100%;resize:none;border:0;background:transparent;font-size:14px;padding:0}
+.li{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.li .g,.card .g{flex:1;min-width:0}
+.li small,.card small{display:block;color:var(--muted);font-size:12px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:none;cursor:pointer;font-size:12px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start;overflow:auto}
+.card{display:flex;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);align-items:center}
+.big{font-size:40px;text-align:center;margin:auto;font-variant-numeric:tabular-nums}
+.sub{text-align:center;color:var(--muted)}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.calc input{grid-column:span 4;font-size:22px;text-align:right}
+.calc button{padding:12px 0;border:0;border-radius:8px;background:var(--panel);cursor:pointer}
+.calc button:hover{background:var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:13px}
+.cal div{padding:6px 0;border-radius:6px}
+.cal .h{color:var(--muted);font-size:11px}
+.cal .t{background:var(--accent);color:#fff}
+#auth{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1100}
+.abox{width:min(340px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:8px}
+.abox h2{margin:0 0 6px;font-size:20px}
+#lock{position:fixed;inset:0;background:radial-gradient(circle at 50% 20%,#1d2a4a,var(--bg) 70%);display:flex;flex-direction:column;align-items:center;padding:60px 20px;z-index:1000;cursor:pointer;user-select:none}
+#lock .time{font-size:96px;font-weight:200;font-variant-numeric:tabular-nums;margin-top:auto;line-height:1}
+#lock .date{font-size:18px;color:var(--muted);margin-top:10px}
+#lock .hint{margin-top:auto;color:var(--muted);font-size:13px}
+.tbi{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px}
+.tbi svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}#lock .time{font-size:72px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="auth" class="hidden"><div class="abox">
+  <h2 id="aTitle">Anmelden</h2>
+  <input id="aUser" placeholder="Benutzername" autocomplete="username">
+  <input id="aPass" type="password" placeholder="Passwort" autocomplete="current-password">
+  <div id="aErr" style="color:#ff8a8a;font-size:13px;min-height:18px"></div>
+  <button class="btn" id="aGo">Anmelden</button>
+  <button class="chip" id="aSwitch">Neues Konto erstellen</button>
+</div></div>
+
+<div id="desktop"></div>
+
+<div id="startScreen">
+  <input id="startSearch" placeholder="Apps suchen …">
+  <div class="apps" id="startApps"></div>
+  <div style="margin-top:auto;padding-top:28px"><button class="btn ghost" id="lockBtn">🔒 Sperren</button> <button class="btn ghost" id="logoutBtn">Abmelden</button></div>
+</div>
+
+<div id="taskbar">
+  <button class="tb" id="startBtn">⊞ Start</button>
+  <div id="tasks"></div>
+  <div id="clock"></div>
+</div>
+
+<div id="lock" class="hidden">
+  <div class="time" id="lTime"></div>
+  <div class="date" id="lDate"></div>
+  <div class="hint">Tippen zum Entsperren</div>
+</div>
+
+<script src="e2ee.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+// Serveradresse: leer, wenn die Seite vom Server selbst kommt.
+// Auf GitHub Pages einmal mit ?api=https://... aufrufen, danach wird die Adresse gespeichert.
+const apiParam = new URLSearchParams(location.search).get("api");
+if (apiParam){ try { localStorage.setItem("webos.api", new URL(apiParam).origin); } catch(e) {} }
+const API_BASE = (() => { try { return localStorage.getItem("webos.api") || ""; } catch(e) { return ""; } })();
+
+// ---------- Icons & Apps ----------
+const ICONS = {
+  notes:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/>',
+  todo:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>',
+  calendar:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  stopwatch:'<circle cx="12" cy="13" r="7"/><path d="M12 10v3M9 3h6M18 6l1.5-1.5"/>',
+  timer:'<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2 2M10 3h4"/>',
+  units:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
+  files:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  pwgen:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  store:'<path d="M4 7h16l-1.5 12h-13z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  paint:'<path d="M4 20c3 0 4-2 5-4l8-8-2-2-8 8c-2 1-4 2-3 6z"/><path d="M14 6l4 4"/>',
+  runner:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'
+};
+const APPS = {
+  chat:     {name:"Nachrichten", cat:"Produktivität", bg:"#2b6cb0", pre:1, desc:"Ende-zu-Ende verschlüsselte Chats."},
+  settings:{name:"Einstellungen", cat:"Dienstprogramme", bg:"#6b7280", pre:1, desc:"Farben, Hintergrund, Schrift und Taskleiste."},
+  runner:   {name:"EXE-Runner", cat:"Dienstprogramme", bg:"#2d3b55", desc:"Windows-Programme über deinen Runner-Server starten."},
+  notes:    {name:"Notizen",   cat:"Produktivität",   bg:"#e0a526", pre:1, desc:"Schnelle Notizen, werden automatisch gespeichert."},
+  todo:     {name:"Aufgaben",  cat:"Produktivität",   bg:"#d85a7a", pre:1, desc:"Einfache To-do-Liste mit Haken."},
+  calendar: {name:"Kalender",  cat:"Produktivität",   bg:"#e0633f", pre:1, desc:"Monatsansicht mit markiertem heutigem Tag."},
+  calc:     {name:"Rechner",   cat:"Werkzeuge",       bg:"#3aa876", pre:1, desc:"Grundrechenarten für den Alltag."},
+  clock:    {name:"Uhr",       cat:"Werkzeuge",       bg:"#4a6fd8", pre:1, desc:"Uhrzeit und Datum auf einen Blick."},
+  stopwatch:{name:"Stoppuhr",  cat:"Werkzeuge",       bg:"#d4663b", desc:"Zeit messen mit Start, Stopp und Reset."},
+  timer:    {name:"Timer",     cat:"Werkzeuge",       bg:"#c9a227", desc:"Countdown mit Minuten-Eingabe."},
+  units:    {name:"Umrechner", cat:"Werkzeuge",       bg:"#2f9e9e", desc:"Längen und Gewichte umrechnen."},
+  files:    {name:"Dateien",   cat:"Dienstprogramme", bg:"#8a6fd8", pre:1, desc:"Dateien erstellen, öffnen, hochladen und löschen."},
+  pwgen:    {name:"Passwörter",cat:"Dienstprogramme", bg:"#5c6b7a", desc:"Sichere Zufallspasswörter erzeugen."},
+  store:    {name:"App-Store", cat:"Dienstprogramme", bg:"#2aa5c9", pre:1, desc:"Apps installieren, entfernen und Pakete laden."},
+  paint:    {name:"Zeichnen",  cat:"Kreativ",         bg:"#c44fb0", desc:"Mit Maus oder Finger malen."}
+};
+const PRE = Object.keys(APPS).filter(k => APPS[k].pre);
+
+// ---------- Zustand & Server ----------
+let token = null, S = null, saveTimer = null, authMode = "login";
+try { token = localStorage.getItem("webos.token"); } catch(e) {}
+
+async function api(path, opt = {}){
+  const h = {"Content-Type": "application/json"};
+  if (token) h.Authorization = "Bearer " + token;
+  const r = await fetch(API_BASE + path, {...opt, headers: h});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok){ const e = new Error(d.error || "Fehler"); e.status = r.status; throw e; }
+  return d;
+}
+function save(){ clearTimeout(saveTimer); saveTimer = setTimeout(pushState, 600); }
+async function pushState(){
+  if (!token || !S) return;
+  clearTimeout(saveTimer); saveTimer = null;
+  try { await api("/api/state", {method: "PUT", body: JSON.stringify({state: S})}); }
+  catch(e) { if (e.status === 401) signOut(); }
+}
+function setState(st){
+  S = Object.assign({installed: [...PRE], files: [], notes: "", todos: [], custom: {}, folders: []}, st || {});
+  S.installed = [...new Set([...PRE, ...S.installed])];
+  registerCustom();
+  S.settings = Object.assign({accent: "#5b8cff", font: "system", fontSize: 14, wallpaper: "default", customWp: "", taskIcons: false}, S.settings || {});
+  applySettings();
+}
+async function startSession(){
+  const d = await api("/api/state");
+  setState(d.state);
+  $("#auth").classList.add("hidden"); $("#aPass").value = "";
+  renderDesktop(); lock();
+}
+async function signOut(){
+  if (saveTimer) await pushState();
+  try { await api("/api/logout", {method: "POST"}); } catch(e) {}
+  token = null; localStorage.removeItem("webos.token");
+  toggleStart(false);
+  [...wins.keys()].forEach(closeWin);
+  S = null; lock();
+  $("#auth").classList.remove("hidden"); setMode("login");
+}
+
+// ---------- Anmeldung ----------
+function setMode(m){
+  authMode = m;
+  $("#aTitle").textContent = m === "login" ? "Anmelden" : "Konto erstellen";
+  $("#aGo").textContent = m === "login" ? "Anmelden" : "Erstellen";
+  $("#aSwitch").textContent = m === "login" ? "Neues Konto erstellen" : "Ich habe schon ein Konto";
+  $("#aErr").textContent = "";
+}
+$("#aSwitch").onclick = () => setMode(authMode === "login" ? "register" : "login");
+$("#aPass").onkeydown = e => { if (e.key === "Enter") $("#aGo").click(); };
+$("#aGo").onclick = async () => {
+  try {
+    const d = await api(authMode === "register" ? "/api/register" : "/api/login", {method: "POST",
+      body: JSON.stringify({username: $("#aUser").value.trim().toLowerCase(), password: $("#aPass").value})});
+    if (d.pending){ $("#aErr").textContent = d.message; return; }
+    token = d.token; localStorage.setItem("webos.token", token);
+    localStorage.setItem("webos.user", $("#aUser").value.trim().toLowerCase());
+    await startSession();
+  } catch(e) { $("#aErr").textContent = e.status ? e.message : "Server nicht erreichbar"; }
+};
+$("#logoutBtn").onclick = signOut;
+
+// ---------- Sperrbildschirm & Energie ----------
+let lastAct = Date.now();
+function tickLock(){
+  const d = new Date();
+  $("#lTime").textContent = d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
+  $("#lDate").textContent = d.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"});
+}
+function lock(){ $("#lock").classList.remove("hidden"); tickLock(); }
+function unlock(){ $("#lock").classList.add("hidden"); lastAct = Date.now(); }
+$("#lock").onclick = unlock;
+addEventListener("keydown", e => {
+  if (!$("#lock").classList.contains("hidden")){ if (e.key === "Enter") unlock(); }
+  else lastAct = Date.now();
+});
+addEventListener("pointerdown", () => lastAct = Date.now());
+setInterval(() => { if (S && Date.now() - lastAct > 300000) lock(); }, 30000);
+function tickTb(){
+  if (document.hidden) return;
+  $("#clock").textContent = new Date().toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
+  if (!$("#lock").classList.contains("hidden")) tickLock();
+}
+setInterval(tickTb, 15000);
+document.addEventListener("visibilitychange", () => { if (document.hidden && saveTimer) pushState(); });
+
+// ---------- Desktop & Start ----------
+function tileHtml(k){
+  return `<div class="tile" style="background:${APPS[k].bg}"><svg viewBox="0 0 24 24">${ICONS[k] || '<rect x="5" y="5" width="14" height="14" rx="3"/>'}</svg></div>`;
+}
+function iconHtml(k){ return `<div class="icon" data-k="${k}">${tileHtml(k)}<div>${esc(APPS[k].name)}</div></div>`; }
+function renderStart(q = ""){
+  const list = S.installed.filter(k => APPS[k] && APPS[k].name.toLowerCase().includes(q.toLowerCase()));
+  const box = $("#startApps");
+  box.innerHTML = list.map(iconHtml).join("") || '<div style="color:var(--muted)">Keine App gefunden</div>';
+  box.querySelectorAll(".icon").forEach(el => el.onclick = () => { toggleStart(false); launch(el.dataset.k); });
+}
+function toggleStart(force){
+  const s = $("#startScreen");
+  const open = force ?? !s.classList.contains("open");
+  s.classList.toggle("open", open);
+  if (open){ $("#startSearch").value = ""; renderStart(); }
+}
+$("#startBtn").onclick = () => toggleStart();
+$("#startSearch").oninput = e => renderStart(e.target.value);
+$("#startScreen").onclick = e => { if (e.target.id === "startScreen") toggleStart(false); };
+$("#lockBtn").onclick = () => { toggleStart(false); lock(); };
+
+// ---------- Fenster ----------
+const wins = new Map(); // key -> {el, cleanup, title}
+let zc = 10;
+function openWin(key, title, w, h, build){
+  if (wins.has(key)) return focus(key);
+  const el = document.createElement("div");
+  el.className = "win";
+  const top = 40 + (wins.size * 28) % 200;
+  const ww = Math.min(w, innerWidth - 24), hh = Math.max(200, Math.min(h, innerHeight - 52 - top - 12));
+  const left = Math.max(0, Math.min(70 + (wins.size * 28) % 200, innerWidth - ww - 12));
+  el.style.cssText = `width:${ww}px;height:${hh}px;left:${left}px;top:${top}px`;
+  el.innerHTML = `<div class="wh"><span>${esc(title)}</span><button class="x" title="Schließen">×</button></div><div class="wb"></div>`;
+  document.body.appendChild(el);
+  const head = el.querySelector(".wh");
+  const mb = document.createElement("button");
+  mb.className = "mn"; mb.title = "Minimieren"; mb.textContent = "–";
+  mb.onclick = () => { el.style.display = "none"; refreshTasks(); };
+  head.insertBefore(mb, head.querySelector(".x"));
+  const rs = document.createElement("div");
+  rs.style.cssText = "position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 50%,var(--muted) 50%);opacity:.6";
+  el.appendChild(rs);
+  rs.onpointerdown = e => {
+    e.stopPropagation(); focus(key);
+    const sx = e.clientX, sy = e.clientY, w0 = el.offsetWidth, h0 = el.offsetHeight;
+    const mv = ev => {
+      el.style.width = Math.max(240, Math.min(w0 + ev.clientX - sx, innerWidth - el.offsetLeft - 8)) + "px";
+      el.style.height = Math.max(160, Math.min(h0 + ev.clientY - sy, innerHeight - 52 - el.offsetTop - 8)) + "px";
+    };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up);
+  };
+  head.onpointerdown = e => {
+    if (e.target.tagName === "BUTTON") return;
+    const sx = e.clientX - el.offsetLeft, sy = e.clientY - el.offsetTop;
+    const mv = ev => { el.style.left = ev.clientX - sx + "px"; el.style.top = Math.max(0, ev.clientY - sy) + "px"; };
+    const up = () => { removeEventListener("pointermove", mv); removeEventListener("pointerup", up); };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up);
+  };
+  el.onpointerdown = () => { if (topKey() !== key) focus(key); };
+  el.querySelector(".x").onclick = () => closeWin(key);
+  currentSaver = null;
+  const cleanup = build(el.querySelector(".wb")) || (() => {});
+  const saver = currentSaver; currentSaver = null;
+  if (saver){
+    const sb = document.createElement("button");
+    sb.className = "sv"; sb.title = "In Dateien speichern"; sb.textContent = "💾";
+    sb.onclick = () => saveResult(saver);
+    el.querySelector(".wh").insertBefore(sb, el.querySelector(".x"));
+  }
+  wins.set(key, {el, cleanup, title});
+  focus(key);
+}
+function topKey(){
+  let t = null, z = -1;
+  for (const [k, w] of wins) if (w.el.style.display !== "none" && +w.el.style.zIndex > z){ z = +w.el.style.zIndex; t = k; }
+  return t;
+}
+function focus(key){
+  const w = wins.get(key); if (!w) return;
+  w.el.style.display = "flex"; w.el.style.zIndex = ++zc;
+  refreshTasks();
+}
+function closeWin(key){
+  const w = wins.get(key); if (!w) return;
+  w.cleanup(); w.el.remove(); wins.delete(key);
+  refreshTasks();
+}
+function refreshTasks(){
+  const top = topKey(), box = $("#tasks");
+  box.innerHTML = "";
+  for (const [k, w] of wins){
+    const b = document.createElement("button");
+    b.className = "tb" + (k === top ? " active" : "");
+    const ak = APPS[k] ? k : "files";
+    b.title = w.title;
+    b.innerHTML = S.settings && S.settings.taskIcons
+      ? `<span class="tbi" style="background:${APPS[ak].bg}"><svg viewBox="0 0 24 24">${ICONS[ak] || '<rect x="5" y="5" width="14" height="14" rx="3"/>'}</svg></span>`
+      : esc(w.title);
+    b.onclick = () => { if (k === top){ w.el.style.display = "none"; refreshTasks(); } else focus(k); };
+    box.appendChild(b);
+  }
+}
+
+// ---------- Apps ----------
+const BUILD = {
+  chat: [640, 440, b => chatApp(b)],
+  settings: [440, 480, b => settingsApp(b)],
+  runner: [380, 260, b => runnerApp(b)],
+  notes: [440, 320, b => {
+    b.innerHTML = '<textarea class="pad" placeholder="Schreib einfach los …"></textarea>';
+    const t = b.querySelector("textarea"); t.value = S.notes;
+    setSaver(() => ({name: "Notiz.txt", text: S.notes}));
+    t.oninput = () => { S.notes = t.value; save(); };
+  }],
+  todo: [340, 380, b => {
+    setSaver(() => ({name: "Aufgaben.txt", text: S.todos.map(t => (t.done ? "[x] " : "[ ] ") + t.text).join("\n")}));
+    const render = () => {
+      b.innerHTML = `<div class="row"><input id="ni" placeholder="Neue Aufgabe"><button class="btn" id="add">+</button></div>
+        <div style="overflow:auto">${S.todos.map((t, i) => `<div class="li"><span class="g" style="${t.done ? "text-decoration:line-through;color:var(--muted)" : ""}">${esc(t.text)}</span><button class="btn ${t.done ? "on" : ""}" data-i="${i}">✓</button></div>`).join("")}</div>`;
+      b.querySelector("#add").onclick = () => {
+        const v = b.querySelector("#ni").value.trim();
+        if (v){ S.todos.push({text: v, done: false}); save(); render(); }
+      };
+      b.querySelectorAll("[data-i]").forEach(x => x.onclick = () => { const t = S.todos[x.dataset.i]; t.done = !t.done; save(); render(); });
+    };
+    render();
+  }],
+  calendar: [320, 340, b => {
+    const now = new Date(); let y = now.getFullYear(), m = now.getMonth();
+    const render = () => {
+      const first = new Date(y, m, 1), days = new Date(y, m + 1, 0).getDate(), off = (first.getDay() + 6) % 7;
+      let h = `<div class="row"><button class="btn ghost" id="pv">‹</button><div style="flex:1;text-align:center">${first.toLocaleDateString("de-DE", {month: "long", year: "numeric"})}</div><button class="btn ghost" id="nx">›</button></div><div class="cal">`;
+      ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(d => h += `<div class="h">${d}</div>`);
+      for (let i = 0; i < off; i++) h += "<div></div>";
+      for (let d = 1; d <= days; d++){
+        const today = d === now.getDate() && m === now.getMonth() && y === now.getFullYear();
+        h += `<div class="${today ? "t" : ""}">${d}</div>`;
+      }
+      b.innerHTML = h + "</div>";
+      b.querySelector("#pv").onclick = () => { m--; if (m < 0){ m = 11; y--; } render(); };
+      b.querySelector("#nx").onclick = () => { m++; if (m > 11){ m = 0; y++; } render(); };
+    };
+    setSaver(() => ({name: "Kalender.txt", text: b.querySelector(".row div")?.textContent || ""}));
+    render();
+  }],
+  calc: [280, 380, b => {
+    b.innerHTML = `<div class="calc"><input readonly value="0">${["7","8","9","/","4","5","6","*","1","2","3","-","0",".","⌫","+"].map(x => `<button>${x}</button>`).join("")}<button style="grid-column:span 2;background:var(--line)" data-c="C">C</button><button style="grid-column:span 2;background:var(--accent);color:#fff">=</button></div>`;
+    const d = b.querySelector("input");
+    setSaver(() => ({name: "Rechnung.txt", text: "Anzeige: " + d.value}));
+    let acc = null, op = null, fresh = true;
+    const calc = (a, o, x) => ({"+": a + x, "-": a - x, "*": a * x, "/": x ? a / x : 0})[o];
+    b.querySelectorAll("button").forEach(btn => btn.onclick = () => {
+      const t = btn.textContent;
+      if (t === "⌫"){ if (!fresh) d.value = d.value.length > 1 ? d.value.slice(0, -1) : "0"; return; }
+      if (t === "C"){ acc = op = null; d.value = "0"; fresh = true; return; }
+      if (/[0-9.]/.test(t)){ d.value = fresh || d.value === "0" ? t : d.value + t; fresh = false; return; }
+      if (t === "="){ if (op){ d.value = String(calc(acc, op, parseFloat(d.value))); acc = op = null; fresh = true; } return; }
+      acc = (op && !fresh) ? calc(acc, op, parseFloat(d.value)) : parseFloat(d.value);
+      d.value = String(acc); op = t; fresh = true;
+    });
+  }],
+  clock: [300, 240, b => {
+    b.innerHTML = '<div class="big"></div><div class="sub"></div>';
+    const big = b.querySelector(".big"), sub = b.querySelector(".sub");
+    const tick = () => { const d = new Date(); big.textContent = d.toLocaleTimeString("de-DE"); sub.textContent = d.toLocaleDateString("de-DE", {weekday: "long", day: "numeric", month: "long"}); };
+    setSaver(() => ({name: "Uhrzeit.txt", text: big.textContent + " " + sub.textContent}));
+    tick();
+    const id = setInterval(() => { if (!document.hidden) tick(); }, 1000);
+    return () => clearInterval(id);
+  }],
+  stopwatch: [300, 240, b => {
+    b.innerHTML = '<div class="big"></div><div class="row" style="justify-content:center"><button class="btn" id="sw">Start</button><button class="btn ghost" id="rs">Reset</button></div>';
+    const out = b.querySelector(".big"), sw = b.querySelector("#sw");
+    let base = 0, t0 = 0, id = null;
+    const fmt = ms => { const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60, c = Math.floor(ms / 10) % 100; return `${m}:${String(s).padStart(2,"0")}.${String(c).padStart(2,"0")}`; };
+    const show = () => out.textContent = fmt(base + (id ? Date.now() - t0 : 0));
+    setSaver(() => ({name: "Stoppuhr.txt", text: "Stoppuhr: " + out.textContent}));
+    show();
+    sw.onclick = () => {
+      if (id){ base += Date.now() - t0; clearInterval(id); id = null; sw.textContent = "Start"; }
+      else { t0 = Date.now(); id = setInterval(show, 100); sw.textContent = "Stopp"; }
+      show();
+    };
+    b.querySelector("#rs").onclick = () => { if (id) clearInterval(id); id = null; base = 0; sw.textContent = "Start"; show(); };
+    return () => { if (id) clearInterval(id); };
+  }],
+  timer: [300, 240, b => {
+    b.innerHTML = '<div class="row"><input id="tm" type="number" min="1" value="5" style="flex:0 0 90px"><span class="sub">Minuten</span></div><div class="big" id="tv">05:00</div><div class="row" style="justify-content:center"><button class="btn" id="tg">Start</button><button class="btn ghost" id="tr">Reset</button></div>';
+    const inp = b.querySelector("#tm"), tv = b.querySelector("#tv"), tg = b.querySelector("#tg");
+    let left = 300, id = null;
+    const show = () => { tv.textContent = `${String(Math.floor(left / 60)).padStart(2,"0")}:${String(left % 60).padStart(2,"0")}`; };
+    const stop = () => { if (id) clearInterval(id); id = null; tg.textContent = "Start"; };
+    const reset = () => { stop(); left = Math.max(1, parseInt(inp.value) || 5) * 60; show(); };
+    tg.onclick = () => {
+      if (id){ stop(); return; }
+      if (left <= 0) left = Math.max(1, parseInt(inp.value) || 5) * 60;
+      tg.textContent = "Pause";
+      id = setInterval(() => { left--; show(); if (left <= 0){ stop(); tv.textContent = "Fertig!"; } }, 1000);
+    };
+    b.querySelector("#tr").onclick = reset;
+    setSaver(() => ({name: "Timer.txt", text: "Timer: " + tv.textContent}));
+    show();
+    return stop;
+  }],
+  units: [320, 260, b => {
+    const U = {Länge: {m: 1, km: 1000, cm: 0.01, mi: 1609.344, ft: 0.3048}, Gewicht: {kg: 1, g: 0.001, lb: 0.45359237, oz: 0.0283495}};
+    b.innerHTML = `<div class="row"><select id="cat">${Object.keys(U).map(c => `<option>${c}</option>`).join("")}</select></div>
+      <div class="row"><input id="v" type="number" value="1"><select id="from"></select><span>→</span><select id="to"></select></div>
+      <div class="big" id="res" style="font-size:28px"></div>`;
+    const cat = b.querySelector("#cat"), from = b.querySelector("#from"), to = b.querySelector("#to"), v = b.querySelector("#v");
+    const calc = () => {
+      const f = U[cat.value][from.value], t = U[cat.value][to.value];
+      b.querySelector("#res").textContent = ((parseFloat(v.value) || 0) * f / t).toLocaleString("de-DE", {maximumFractionDigits: 4}) + " " + to.value;
+    };
+    const fill = () => {
+      const keys = Object.keys(U[cat.value]);
+      from.innerHTML = keys.map(k => `<option>${k}</option>`).join("");
+      to.innerHTML = from.innerHTML; to.selectedIndex = 1;
+      calc();
+    };
+    cat.onchange = fill; from.onchange = calc; to.onchange = calc; v.oninput = calc;
+    setSaver(() => ({name: "Umrechnung.txt", text: v.value + " " + from.value + " = " + b.querySelector("#res").textContent}));
+    fill();
+  }],
+  files: [480, 380, b => {
+    const render = () => {
+      b.innerHTML = `<div class="row"><input id="fn" placeholder="neue-datei.txt"><button class="btn" id="nf">Neu</button><button class="btn ghost" id="up">Hochladen</button>${window.webosDesktop ? '<button class="btn ghost" id="exe">EXE starten</button>' : ""}<input type="file" id="upf" hidden></div><div id="fl" style="overflow:auto;flex:1"></div>`;
+      b.querySelector("#fl").innerHTML = S.files.map(f =>
+        `<div class="li"><div class="g"><b>${esc(f.name)}</b><small>${f.kind === "pkg" ? "Paket · " + (f.size / 1048576).toFixed(1) + " MB" : f.kind === "image" ? "Bild" : f.text.length + " Zeichen"}</small></div><button class="btn" data-o="${f.id}">Öffnen</button><button class="btn ghost" data-d="${f.id}">Löschen</button></div>`
+      ).join("") || '<div style="color:var(--muted)">Keine Dateien</div>';
+      b.querySelectorAll("[data-o]").forEach(x => x.onclick = () => openFile(x.dataset.o));
+      b.querySelectorAll("[data-d]").forEach(x => x.onclick = () => {
+        const id = x.dataset.d;
+        S.files = S.files.filter(f => f.id !== id); save(); closeWin("file-" + id); render();
+      });
+      b.querySelector("#nf").onclick = () => {
+        const f = {id: Date.now().toString(36), name: b.querySelector("#fn").value.trim() || "Unbenannt.txt", text: "", kind: "file"};
+        S.files.push(f); save(); render(); openFile(f.id);
+      };
+      b.querySelector("#up").onclick = () => b.querySelector("#upf").click();
+      const exeBtn = b.querySelector("#exe");
+      if (exeBtn) exeBtn.onclick = async () => {
+        const r = await window.webosDesktop.runExe();
+        if (!r.ok && r.error !== "abgebrochen") alert(r.error);
+      };
+      b.querySelector("#upf").onchange = async e => {
+        const file = e.target.files[0]; if (!file) return;
+        const isPkg = /\.(apk|ipa|exe)$/i.test(file.name);
+        const f = {id: Date.now().toString(36), name: file.name, text: "", kind: isPkg ? "pkg" : "file", size: file.size};
+        if (isPkg){
+          const buf = await file.arrayBuffer();
+          f.sha = await sha256(buf);
+          if (/\.exe$/i.test(file.name)) f.meta = parsePE(new Uint8Array(buf));
+          else { f.info = inspectZip(buf); f.meta = await parsePkg(buf, file.name); }
+        } else if (/\.(txt|md|csv|json|html|js|css)$/i.test(file.name) && file.size < 200000) f.text = await file.text();
+        S.files.push(f); save(); render();
+        if (isPkg) openFile(f.id);
+      };
+    };
+    render();
+  }],
+  pwgen: [340, 220, b => {
+    b.innerHTML = '<div class="row"><input id="pw" readonly style="font-family:monospace"><button class="btn" id="gen">Neu</button></div><div class="row"><span class="sub">Länge</span><input id="len" type="number" min="8" max="64" value="16" style="flex:0 0 80px"><button class="btn ghost" id="cp">Kopieren</button></div>';
+    const gen = () => {
+      const n = Math.min(64, Math.max(8, parseInt(b.querySelector("#len").value) || 16));
+      const set = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!#$%&*+-=?";
+      const a = new Uint32Array(n); crypto.getRandomValues(a);
+      b.querySelector("#pw").value = [...a].map(x => set[x % set.length]).join("");
+    };
+    setSaver(() => ({name: "Passwort.txt", text: b.querySelector("#pw").value}));
+    b.querySelector("#gen").onclick = gen;
+    b.querySelector("#cp").onclick = () => { try { navigator.clipboard.writeText(b.querySelector("#pw").value); } catch(e) {} };
+    gen();
+  }],
+  store: [640, 520, b => {
+    let q = "", cat = "Alle";
+    const cats = () => ["Alle", ...new Set(Object.values(APPS).map(a => a.cat))];
+    b.innerHTML = `<div class="row"><button class="btn" id="inst">Paket installieren (.zip)</button><input type="file" id="instf" accept=".zip" hidden></div>
+      <div id="imsg" style="font-size:12px;color:var(--muted);min-height:16px;margin-bottom:6px"></div>
+      <input id="sq" placeholder="Im Store suchen …" style="width:100%;margin-bottom:10px">
+      <div class="chips" id="chips"></div><div class="grid2" id="sg"></div>`;
+    const render = () => {
+      b.querySelector("#chips").innerHTML = cats().map(c => `<button class="chip ${c === cat ? "on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+      b.querySelectorAll(".chip").forEach(c => c.onclick = () => { cat = c.dataset.c; render(); });
+      const list = Object.keys(APPS).filter(k => (cat === "Alle" || APPS[k].cat === cat) && APPS[k].name.toLowerCase().includes(q.toLowerCase()));
+      b.querySelector("#sg").innerHTML = list.map(k => {
+        const on = S.installed.includes(k);
+        const btn = APPS[k].pre ? '<span style="color:var(--muted);font-size:12px">Standard</span>'
+          : `<button class="btn ${on ? "on" : ""}" data-a="${k}">${on ? "Entfernen" : "Installieren"}</button>`;
+        return `<div class="card">${tileHtml(k).replace('class="tile"', 'class="tile sm"')}<div class="g"><b>${esc(APPS[k].name)}</b><small>${esc(APPS[k].desc)}</small></div>${btn}</div>`;
+      }).join("");
+      b.querySelectorAll("[data-a]").forEach(x => x.onclick = () => {
+        const k = x.dataset.a;
+        if (S.installed.includes(k)){ S.installed = S.installed.filter(z => z !== k); closeWin(k); }
+        else S.installed.push(k);
+        save(); renderDesktop(); render();
+      });
+    };
+    b.querySelector("#sq").oninput = e => { q = e.target.value; render(); };
+    b.querySelector("#inst").onclick = () => b.querySelector("#instf").click();
+    b.querySelector("#instf").onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      const r = await installPackage(await file.arrayBuffer());
+      b.querySelector("#imsg").textContent = r.ok ? `„${r.name}“ wurde installiert.` : r.error;
+      if (r.ok){ renderDesktop(); render(); }
+    };
+    render();
+  }],
+  paint: [560, 440, b => paintApp(b)]
+};
+function launch(k){
+  if (!S.installed.includes(k)) return;
+  if (APPS[k].custom) return openWin(k, APPS[k].name, 420, 480, b => runCustom(b, k));
+  const [w, h, fn] = BUILD[k];
+  openWin(k, APPS[k].name, w, h, fn);
+}
+function openFile(id){
+  const f = S.files.find(x => x.id === id); if (!f) return;
+  if (f.kind === "image") return openWin("file-" + id, f.name, 560, 420, b => { b.innerHTML = `<img src="${f.text}" style="max-width:100%;border-radius:8px">`; });
+  if (f.kind === "pkg") return openWin("file-" + id, f.name, 460, 380, b => {
+    const i = f.info || {};
+    b.innerHTML = `<div style="font-size:13px;line-height:1.6;overflow:auto">
+      <b>Paket-Ansicht (nur lesen)</b><br>
+      Größe: ${(f.size / 1048576).toFixed(2)} MB<br>
+      SHA-256: <code style="font-size:11px;word-break:break-all">${f.sha || "–"}</code><br>
+      ${f.info ? "Einträge: " + (i.count ?? i.error ?? "–") + "<br>" : ""}${metaHtml(f.meta)}
+      <div style="color:var(--muted);margin:10px 0">Im Browser lassen sich APK-, IPA- und EXE-Dateien weder ausführen noch installieren. Hier siehst du nur, was im Paket steckt.</div>
+      <div style="font-size:12px;color:var(--muted)">${(i.names || []).map(esc).join("<br>")}</div></div>`;
+  });
+  openWin("file-" + id, f.name, 440, 320, b => {
+    b.innerHTML = '<textarea class="pad"></textarea>';
+    const t = b.querySelector("textarea"); t.value = f.text;
+    t.oninput = () => { f.text = t.value; save(); };
+  });
+}
+
+// ---------- Eigene Apps (WebOS-Paket: ZIP mit manifest.json + index.html) ----------
+function registerCustom(){
+  for (const [id, a] of Object.entries(S.custom || {})) APPS[id] = {name: a.name, cat: "Eigene", bg: a.bg, desc: a.desc, custom: true};
+}
+const clean = s => String(s || "").replace(/[<>&"']/g, "").slice(0, 120);
+async function installPackage(buf){
+  try {
+    const m = await zipRead(buf, n => n === "manifest.json");
+    const ix = await zipRead(buf, n => n === "index.html");
+    if (!m || !ix) return {ok: false, error: "Paket braucht manifest.json und index.html"};
+    const man = JSON.parse(new TextDecoder().decode(m.data));
+    const html = new TextDecoder().decode(ix.data);
+    if (!man.id || !/^[a-z0-9-]{2,30}$/.test(man.id)) return {ok: false, error: "manifest.json: id fehlt oder ist ungültig"};
+    if (BUILD[man.id] || man.id === "store") return {ok: false, error: "Diese ID ist für eine Standard-App reserviert"};
+    if (html.length > 300000) return {ok: false, error: "index.html ist zu groß (max. 300 KB)"};
+    S.custom ||= {};
+    S.custom[man.id] = {
+      name: clean(man.name || man.id).slice(0, 30),
+      desc: clean(man.description),
+      bg: /^#[0-9a-fA-F]{6}$/.test(man.color) ? man.color : "#607d8b",
+      html
+    };
+    registerCustom();
+    if (!S.installed.includes(man.id)) S.installed.push(man.id);
+    save();
+    return {ok: true, name: S.custom[man.id].name};
+  } catch(err) { return {ok: false, error: "Paket nicht lesbar: " + err.message}; }
+}
+function runCustom(b, k){
+  b.innerHTML = '<iframe sandbox="allow-scripts" style="flex:1;width:100%;border:0;border-radius:8px;background:#fff"></iframe>';
+  b.querySelector("iframe").srcdoc = withPrelude(S.custom[k].html);
+}
+
+// ---------- Paket-Parser (APK: AXML, IPA: binäre Plist) ----------
+async function sha256(buf){
+  const h = await crypto.subtle.digest("SHA-256", buf);
+  return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+function inspectZip(buf){
+  const v = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if (eocd < 0) return {error: "kein ZIP-Format erkannt"};
+  const count = v.getUint16(eocd + 10, true);
+  let p = v.getUint32(eocd + 16, true); const names = [];
+  for (let n = 0; n < count && p + 46 <= buf.byteLength && v.getUint32(p, true) === 0x02014b50; n++){
+    const nl = v.getUint16(p + 28, true), el = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true);
+    if (names.length < 200) names.push(dec.decode(u8.subarray(p + 46, p + 46 + nl)));
+    p += 46 + nl + el + cl;
+  }
+  return {count, names};
+}
+async function zipRead(buf, pick){
+  const v = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  if (eocd < 0) return null;
+  const count = v.getUint16(eocd + 10, true);
+  let p = v.getUint32(eocd + 16, true);
+  for (let n = 0; n < count && v.getUint32(p, true) === 0x02014b50; n++){
+    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true);
+    const nl = v.getUint16(p + 28, true), el = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true);
+    const lho = v.getUint32(p + 42, true);
+    const name = dec.decode(u8.subarray(p + 46, p + 46 + nl));
+    if (pick(name)){
+      const ln = v.getUint16(lho + 26, true), le = v.getUint16(lho + 28, true), start = lho + 30 + ln + le;
+      let data = u8.subarray(start, start + csize);
+      if (method === 8){
+        const resp = new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw")));
+        data = new Uint8Array(await resp.arrayBuffer());
+      }
+      return {name, data};
+    }
+    p += 46 + nl + el + cl;
+  }
+  return null;
+}
+function parseAXML(u8){
+  const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), dec = new TextDecoder();
+  if (v.getUint16(0, true) !== 0x0003) return {error: "kein Binär-XML"};
+  let strings = [];
+  const str = i => (i === 0xffffffff || i >= strings.length) ? "" : strings[i];
+  const res = {permissions: []};
+  let p = v.getUint16(2, true);
+  while (p + 8 <= u8.length){
+    const type = v.getUint16(p, true), size = v.getUint32(p + 4, true);
+    if (size < 8) break;
+    if (type === 0x0001){
+      const hsz = v.getUint16(p + 2, true), n = v.getUint32(p + 8, true), flags = v.getUint32(p + 16, true);
+      const start = p + v.getUint32(p + 20, true), utf8 = (flags & 0x100) !== 0;
+      strings = [];
+      for (let i = 0; i < n; i++){
+        let q = start + v.getUint32(p + hsz + i * 4, true);
+        if (utf8){
+          q += (u8[q] & 0x80) ? 2 : 1;
+          let bl = u8[q];
+          if (bl & 0x80){ bl = ((bl & 0x7f) << 8) | u8[q + 1]; q += 2; } else q += 1;
+          strings.push(dec.decode(u8.subarray(q, q + bl)));
+        } else {
+          let len = v.getUint16(q, true); q += 2;
+          if (len & 0x8000){ len = ((len & 0x7fff) << 16) | v.getUint16(q, true); q += 2; }
+          let s = "";
+          for (let k = 0; k < len; k++) s += String.fromCharCode(v.getUint16(q + k * 2, true));
+          strings.push(s);
+        }
+      }
+    } else if (type === 0x0102){
+      const el = str(v.getUint32(p + 20, true));
+      const aStart = v.getUint16(p + 24, true), aCount = v.getUint16(p + 28, true);
+      const a = {};
+      for (let i = 0; i < aCount; i++){
+        const b = p + 16 + aStart + i * 20;
+        const name = str(v.getUint32(b + 4, true)), raw = v.getUint32(b + 8, true);
+        const dt = u8[b + 15], data = v.getUint32(b + 16, true);
+        a[name] = raw !== 0xffffffff ? str(raw) : dt === 0x12 ? String(data !== 0) : dt === 0x03 ? str(data) : String(data | 0);
+      }
+      if (el === "manifest"){ res.package = a.package; res.versionName = a.versionName; res.versionCode = a.versionCode; }
+      else if (el.startsWith("uses-permission") && a.name) res.permissions.push(a.name);
+      else if (el === "uses-sdk"){ res.minSdk = a.minSdkVersion; res.targetSdk = a.targetSdkVersion; }
+    }
+    p += size;
+  }
+  return res;
+}
+function parsePlist(u8){
+  const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  if ([...u8.subarray(0, 8)].map(c => String.fromCharCode(c)).join("") !== "bplist00") return {error: "kein Binär-Plist"};
+  const t = u8.length - 32;
+  const offSize = u8[t + 6], refSize = u8[t + 7];
+  const top = Number(v.getBigUint64(t + 16)), offTab = Number(v.getBigUint64(t + 24));
+  const readN = (pos, n) => { let x = 0; for (let i = 0; i < n; i++) x = x * 256 + u8[pos + i]; return x; };
+  const offsetOf = i => readN(offTab + i * offSize, offSize);
+  const readLen = (pos, info) => info !== 0xf ? [info, pos + 1] : [readN(pos + 2, 1 << (u8[pos + 1] & 0xf)), pos + 2 + (1 << (u8[pos + 1] & 0xf))];
+  const obj = i => {
+    const p = offsetOf(i), m = u8[p], type = m >> 4, info = m & 0xf;
+    switch (type){
+      case 0: return info === 9;
+      case 1: return readN(p + 1, 1 << info);
+      case 2: return info === 2 ? v.getFloat32(p + 1) : v.getFloat64(p + 1);
+      case 5: { const [len, d] = readLen(p, info); return new TextDecoder().decode(u8.subarray(d, d + len)); }
+      case 6: { const [len, d] = readLen(p, info); let s = ""; for (let k = 0; k < len; k++) s += String.fromCharCode(v.getUint16(d + k * 2)); return s; }
+      case 10: { const [len, d] = readLen(p, info); return Array.from({length: len}, (_, k) => obj(readN(d + k * refSize, refSize))); }
+      case 13: { const [len, d] = readLen(p, info); const o = {}; for (let k = 0; k < len; k++) o[obj(readN(d + k * refSize, refSize))] = obj(readN(d + (len + k) * refSize, refSize)); return o; }
+      default: return null;
+    }
+  };
+  try { return obj(top); } catch(e) { return {error: "Plist nicht lesbar"}; }
+}
+async function parsePkg(buf, name){
+  try {
+    if (name.toLowerCase().endsWith(".apk")){
+      const e = await zipRead(buf, n => n === "AndroidManifest.xml");
+      return e ? parseAXML(e.data) : {error: "kein Manifest gefunden"};
+    }
+    const e = await zipRead(buf, n => { const s = n.split("/"); return s.length === 3 && s[0] === "Payload" && s[1].endsWith(".app") && s[2] === "Info.plist"; });
+    if (!e) return {error: "keine Info.plist gefunden"};
+    const pl = parsePlist(e.data);
+    if (pl.error) return pl;
+    return {Bundle: pl.CFBundleIdentifier, Name: pl.CFBundleDisplayName || pl.CFBundleName, Version: pl.CFBundleShortVersionString, Build: pl.CFBundleVersion, "Min. iOS": pl.MinimumOSVersion};
+  } catch(err) { return {error: "Lesefehler: " + err.message}; }
+}
+function parsePE(u8){
+  try {
+    const v = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), dec = new TextDecoder();
+    if (u8[0] !== 0x4d || u8[1] !== 0x5a) return {error: "keine gültige EXE (MZ-Kopf fehlt)"};
+    const pe = v.getUint32(0x3c, true);
+    if (v.getUint32(pe, true) !== 0x00004550) return {error: "kein PE-Kopf gefunden"};
+    const mach = v.getUint16(pe + 4, true), nsec = v.getUint16(pe + 6, true);
+    const ts = v.getUint32(pe + 8, true), ohs = v.getUint16(pe + 20, true);
+    const opt = pe + 24, magic = v.getUint16(opt, true), sub = v.getUint16(opt + 68, true);
+    const arch = {0x14c: "x86 (32 Bit)", 0x8664: "x64 (64 Bit)", 0xaa64: "ARM64", 0x1c0: "ARM", 0x1c4: "ARMv7"}[mach] || "unbekannt";
+    const typ = {2: "Grafische Oberfläche", 3: "Konsolenprogramm", 9: "Windows CE"}[sub] || "sonstige";
+    const sections = [];
+    for (let i = 0; i < nsec && i < 32; i++){
+      const b = opt + ohs + i * 40;
+      sections.push(dec.decode(u8.subarray(b, b + 8)).replace(/\0/g, ""));
+    }
+    return {Architektur: arch, Typ: typ, Format: magic === 0x20b ? "PE32+" : "PE32",
+      "Erstellt (laut Header)": new Date(ts * 1000).toLocaleString("de-DE"), Abschnitte: sections.join(", ")};
+  } catch(e) { return {error: "EXE nicht lesbar: " + e.message}; }
+}
+function metaHtml(m){
+  if (!m) return "";
+  if (m.error) return `<div style="color:#ff8a8a;margin:8px 0">${esc(m.error)}</div>`;
+  const rows = Object.entries(m).filter(([k, v]) => k !== "permissions" && v != null && v !== "")
+    .map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(String(v))}</div>`).join("");
+  const perms = (m.permissions || []).length ? `<div style="margin-top:6px"><b>Berechtigungen (${m.permissions.length}):</b><br>${m.permissions.map(esc).join("<br>")}</div>` : "";
+  return `<div style="margin:8px 0">${rows}${perms}</div>`;
+}
+
+// ---------- EXE-Runner-App ----------
+function runnerApp(b){
+  b.innerHTML = `<div style="font-size:13px;color:var(--muted);margin-bottom:10px">Adresse deines EXE-Runners (Port 3100 im Codespace). Die Runner-Seite öffnet sich in einem neuen Tab.</div>
+    <input id="ru" placeholder="https://…-3100.app.github.dev" value="${esc(S.runner || "")}" style="width:100%;margin-bottom:10px">
+    <div class="row"><button class="btn" id="ro">Runner öffnen</button><button class="btn ghost" id="rs">Speichern</button></div>
+    <div id="rm" style="font-size:12px;color:var(--muted)"></div>`;
+  const inp = b.querySelector("#ru"), msg = b.querySelector("#rm");
+  const saveRunner = () => {
+    const v = inp.value.trim();
+    if (v && !/^(https:\/\/|http:\/\/localhost)/.test(v)){ msg.textContent = "Bitte mit https:// beginnen."; return false; }
+    S.runner = v; save(); msg.textContent = "Gespeichert."; return true;
+  };
+  b.querySelector("#rs").onclick = saveRunner;
+  b.querySelector("#ro").onclick = () => {
+    if (!saveRunner()) return;
+    if (!S.runner){ msg.textContent = "Erst eine Adresse eintragen."; return; }
+    window.open(S.runner, "_blank", "noopener");
+  };
+}
+
+// ---------- Einstellungen ----------
+const WALLPAPERS = {
+  default: "radial-gradient(circle at 30% 20%,#1d2a4a,#0f1115 60%)",
+  night: "linear-gradient(135deg,#2b1055,#0f1115 70%)",
+  forest: "linear-gradient(160deg,#0b3d2e,#0f1115 75%)",
+  rose: "linear-gradient(160deg,#4a1d2e,#0f1115 75%)",
+  dusk: "linear-gradient(180deg,#f5a25d,#c44fb0 45%,#1d2a4a)"
+};
+const WP_NAMES = {default: "Standard", night: "Nacht", forest: "Wald", rose: "Rose", dusk: "Dämmerung"};
+const FONTS = {
+  system: 'system-ui,-apple-system,"Segoe UI",sans-serif',
+  serif: 'Georgia,"Times New Roman",serif',
+  mono: 'ui-monospace,Menlo,Consolas,monospace',
+  rounded: 'ui-rounded,"SF Pro Rounded",system-ui,sans-serif'
+};
+function applySettings(){
+  const st = S.settings;
+  document.documentElement.style.setProperty("--accent", st.accent);
+  document.body.style.fontFamily = FONTS[st.font] || FONTS.system;
+  document.body.style.fontSize = st.fontSize + "px";
+  document.body.style.background = (st.wallpaper === "custom" && st.customWp)
+    ? `url("${st.customWp}") center / cover no-repeat fixed`
+    : (WALLPAPERS[st.wallpaper] || WALLPAPERS.default);
+  refreshTasks();
+}
+function shrinkImage(file, maxW, quality){
+  return new Promise((resolve, reject) => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, maxW / img.width);
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = () => reject(new Error("Bild nicht lesbar"));
+    img.src = url;
+  });
+}
+function settingsApp(b){
+  const st = S.settings;
+  const swatches = ["#5b8cff","#e0633f","#3aa876","#c44fb0","#e0a526","#2aa5c9"];
+  const fonts = [["system","System"],["serif","Serifen"],["mono","Monospace"],["rounded","Rund"]];
+  b.innerHTML = `<div style="overflow:auto;display:flex;flex-direction:column;gap:16px">
+    <div><b>Akzentfarbe</b>
+      <div class="chips" style="margin-top:8px;align-items:center">${swatches.map(c =>
+        `<button data-c="${c}" style="width:30px;height:30px;border-radius:50%;border:3px solid ${c === st.accent ? "#fff" : "transparent"};background:${c};cursor:pointer"></button>`).join("")}
+        <input type="color" id="col" value="${st.accent}" style="width:44px;height:30px;padding:2px"></div></div>
+    <div><b>Hintergrund</b>
+      <div class="chips" style="margin-top:8px">${Object.keys(WALLPAPERS).map(k =>
+        `<button class="chip ${st.wallpaper === k ? "on" : ""}" data-w="${k}">${WP_NAMES[k]}</button>`).join("")}</div>
+      <div class="row"><input type="file" id="wpf" accept="image/*"><button class="btn ghost" id="wpr">Standard</button></div>
+      <div id="wpm" style="font-size:12px;color:var(--muted)"></div></div>
+    <div><b>Schrift</b>
+      <div class="row" style="margin-top:8px"><select id="font" style="flex:1">${fonts.map(([v, t]) =>
+        `<option value="${v}" ${st.font === v ? "selected" : ""}>${t}</option>`).join("")}</select></div>
+      <div class="row">Größe <input type="range" id="fs" min="12" max="20" value="${st.fontSize}" style="flex:1"><span id="fsv">${st.fontSize}px</span></div></div>
+    <label class="row"><input type="checkbox" id="ti" ${st.taskIcons ? "checked" : ""}> App-Symbole in der Taskleiste</label>
+  </div>`;
+
+  const change = fn => { fn(); applySettings(); save(); settingsApp(b); };
+  b.querySelectorAll("[data-c]").forEach(x => x.onclick = () => change(() => S.settings.accent = x.dataset.c));
+  b.querySelector("#col").onchange = e => change(() => S.settings.accent = e.target.value);
+  b.querySelectorAll("[data-w]").forEach(x => x.onclick = () => change(() => S.settings.wallpaper = x.dataset.w));
+  b.querySelector("#wpr").onclick = () => change(() => { S.settings.wallpaper = "default"; S.settings.customWp = ""; });
+  b.querySelector("#wpf").onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const url = await shrinkImage(f, 1600, 0.75);
+      if (url.length > 900000){ b.querySelector("#wpm").textContent = "Bild ist zu groß. Bitte ein kleineres wählen."; return; }
+      change(() => { S.settings.customWp = url; S.settings.wallpaper = "custom"; });
+    } catch(err) { b.querySelector("#wpm").textContent = err.message; }
+  };
+  b.querySelector("#font").onchange = e => change(() => S.settings.font = e.target.value);
+  b.querySelector("#fs").oninput = e => {
+    S.settings.fontSize = +e.target.value;
+    b.querySelector("#fsv").textContent = e.target.value + "px";
+    applySettings(); save();
+  };
+  b.querySelector("#ti").onchange = e => change(() => S.settings.taskIcons = e.target.checked);
+}
+
+// ---------- Speicher-Schnittstelle für eigene Apps ----------
+const APP_PRELUDE = `<script>
+(function(){
+  let n = 0; const pending = new Map();
+  window.addEventListener("message", e => {
+    const d = e.data || {};
+    if (d.type !== "webos-reply" || !pending.has(d.id)) return;
+    const p = pending.get(d.id); pending.delete(d.id);
+    if (d.error) p.reject(new Error(d.error)); else p.resolve(d.value);
+  });
+  const call = (op, key, value) => new Promise((resolve, reject) => {
+    const id = ++n; pending.set(id, {resolve, reject});
+    parent.postMessage({type: "webos-call", id, op, key, value}, "*");
+  });
+  window.webos = {
+    get: key => call("get", key),
+    set: (key, value) => call("set", key, value),
+    remove: key => call("remove", key),
+    keys: () => call("keys")
+  };
+})();
+<\/script>`;
+function withPrelude(html){
+  const m = html.match(/<head[^>]*>/i);
+  return m ? html.replace(m[0], m[0] + APP_PRELUDE) : APP_PRELUDE + html;
+}
+function appIdOf(src){
+  for (const [k, w] of wins){
+    const f = w.el.querySelector("iframe");
+    if (f && f.contentWindow === src) return k;
+  }
+  return null;
+}
+addEventListener("message", e => {
+  const d = e.data || {};
+  if (d.type !== "webos-call" || !S) return;
+  const appId = appIdOf(e.source);
+  if (!appId) return;
+  const reply = (value, error) => e.source.postMessage({type: "webos-reply", id: d.id, value, error}, "*");
+  S.appData ||= {};
+  const data = S.appData[appId] || {};
+  const key = String(d.key ?? "").slice(0, 100);
+  try {
+    if (d.op === "get") return reply(data[key] ?? null);
+    if (d.op === "keys") return reply(Object.keys(data));
+    if (d.op === "remove"){ const next = {...data}; delete next[key]; S.appData[appId] = next; save(); return reply(true); }
+    if (d.op === "set"){
+      if (!key) throw new Error("Schlüssel fehlt");
+      const next = {...data, [key]: d.value ?? null};
+      if (JSON.stringify(next).length > 300000) throw new Error("Speicher der App ist voll (max. 300 KB)");
+      S.appData[appId] = next; save(); return reply(true);
+    }
+    reply(null, "unbekannte Anweisung");
+  } catch(err) { reply(null, err.message); }
+});
+
+// ---------- Nachrichten-App (Ende-zu-Ende, 1:1) ----------
+function myName(){ return localStorage.getItem("webos.user") || ""; }
+async function ensureIdentity(){
+  const store = "webos.chatkey." + myName();
+  let id = null;
+  try { id = JSON.parse(localStorage.getItem(store)); } catch(e) {}
+  const fresh = !id;
+  if (fresh){ id = await E2EE.createIdentity(); localStorage.setItem(store, JSON.stringify(id)); }
+  try { await api("/api/chat/key", {method: "POST", body: JSON.stringify({publicJwk: id.publicJwk})}); }
+  catch(e){
+    if (e.status === 409 && fresh){
+      localStorage.removeItem(store);
+      throw new Error("Auf diesem Gerät fehlt dein Chat-Schlüssel. Bitte den Administrator um Zurücksetzen bitten.");
+    }
+  }
+  return id;
+}
+function chatApp(b){
+  const me = myName();
+  const st = {convs: [], sel: null, ident: null, keys: {}, pubs: {}, msgs: {}, last: {}, sig: ""};
+  b.innerHTML = `<div style="display:flex;gap:10px;flex:1;min-height:0">
+    <div style="width:170px;display:flex;flex-direction:column;border-right:1px solid var(--line);padding-right:8px;min-height:0">
+      <select id="cu" style="margin-bottom:6px"></select>
+      <button class="btn" id="cn" style="margin-bottom:8px">Gespräch starten</button>
+      <div id="cl" style="overflow:auto;flex:1"></div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;min-width:0">
+      <div class="row"><b id="ct" style="flex:1">Gespräch wählen</b><button class="btn ghost" id="cs">Sicherheitsnummer</button></div>
+      <div id="cm" style="flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0"></div>
+      <div class="row" style="margin:8px 0 0"><input id="ci" placeholder="Nachricht schreiben"><button class="btn" id="csend">Senden</button></div>
+      <div id="cerr" style="font-size:12px;color:var(--muted);white-space:pre-line"></div>
+    </div></div>`;
+  const $$ = s => b.querySelector(s);
+  const note = t => { $$("#cerr").textContent = t; };
+  const render = () => {
+    const list = st.sel ? (st.msgs[st.sel.id] || []) : [];
+    $$("#cm").innerHTML = list.map(m => {
+      const mine = m.from === me;
+      return `<div style="align-self:${mine ? "flex-end" : "flex-start"};max-width:80%;padding:8px 10px;border-radius:12px;white-space:pre-wrap;background:${mine ? "var(--accent)" : "var(--panel)"};color:${mine ? "#fff" : "var(--text)"}">${esc(m.text)}</div>`;
+    }).join("");
+    $$("#cm").scrollTop = $$("#cm").scrollHeight;
+  };
+  async function keyFor(who){
+    if (!st.ident) throw new Error("Chat ist noch nicht bereit.");
+    if (st.keys[who]) return st.keys[who];
+    const d = await api("/api/chat/pubkey?name=" + encodeURIComponent(who));
+    st.pubs[who] = d.pub;
+    st.keys[who] = await E2EE.dmKey(st.ident.privateJwk, d.pub);
+    return st.keys[who];
+  }
+  async function loadConvs(){
+    const d = await api("/api/chat/conversations");
+    st.convs = d.conversations;
+    const sig = JSON.stringify(st.convs.map(c => [c.id, c.unread, c.last]) .concat([st.sel ? st.sel.id : ""]));
+    if (sig === st.sig) return;   // nur neu zeichnen, wenn sich etwas geändert hat (Taps nicht stören)
+    st.sig = sig;
+    $$("#cl").innerHTML = st.convs.map(c => {
+      const active = st.sel && st.sel.id === c.id;
+      return `<button data-id="${esc(c.id)}" style="display:block;width:100%;text-align:left;padding:8px;margin-bottom:4px;border:0;border-radius:8px;cursor:pointer;background:${active ? "var(--accent)" : "var(--panel)"};color:${active ? "#fff" : "var(--text)"}">${esc(c.type === "dm" ? c.with : "Gruppe")}${c.unread ? " (" + c.unread + ")" : ""}</button>`;
+    }).join("") || '<div style="color:var(--muted);font-size:12px">Noch keine Gespräche</div>';
+    b.querySelectorAll("#cl [data-id]").forEach(x => x.onclick = () => select(st.convs.find(c => c.id === x.dataset.id)));
+  }
+  async function pull(){
+    if (!st.sel || st.sel.type !== "dm" || !st.ident) return;
+    const c = st.sel, since = st.last[c.id] || 0;
+    const d = await api(`/api/chat/messages?conv=${encodeURIComponent(c.id)}&since=${since}`);
+    if (!d.messages.length) return;
+    const key = await keyFor(c.with);
+    const list = st.msgs[c.id] ||= [];
+    for (const m of d.messages){
+      st.last[c.id] = Math.max(st.last[c.id] || 0, m.ts);
+      if (list.some(x => x.ts === m.ts)) continue;
+      let text;
+      try { text = await E2EE.openText(key, m.box); } catch(e) { text = "[nicht entschlüsselbar]"; }
+      list.push({from: m.from, text, ts: m.ts});
+    }
+    list.sort((a, b2) => a.ts - b2.ts);
+    if (st.sel && st.sel.id === c.id) render();
+    await api("/api/chat/read", {method: "POST", body: JSON.stringify({conv: c.id})});
+  }
+  function select(c){
+    if (!c) return;
+    st.sel = c; st.sig = "";
+    $$("#ct").textContent = c.type === "dm" ? c.with : "Gruppe";
+    if (c.type !== "dm") note("Gruppen folgen im nächsten Schritt.");
+    else note("");
+    render();
+    loadConvs().then(pull).catch(e => note(e.message));
+  }
+  $$("#cn").onclick = async () => {
+    const who = $$("#cu").value;
+    if (!who) return;
+    try {
+      const d = await api("/api/chat/dm", {method: "POST", body: JSON.stringify({with: who})});
+      await loadConvs();
+      select(st.convs.find(c => c.id === d.id));
+    } catch(e) { note(e.message); }
+  };
+  $$("#csend").onclick = async () => {
+    const text = $$("#ci").value.trim();
+    if (!text || !st.sel || st.sel.type !== "dm") return;
+    if (text.length > 2000) return note("Maximal 2000 Zeichen.");
+    try {
+      const box = await E2EE.sealText(await keyFor(st.sel.with), text);
+      const d = await api("/api/chat/send", {method: "POST", body: JSON.stringify({conv: st.sel.id, box})});
+      (st.msgs[st.sel.id] ||= []).push({from: me, text, ts: d.message.ts});
+      $$("#ci").value = "";
+      note(""); render();
+    } catch(e) { note(e.message); }
+  };
+  $$("#ci").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); $$("#csend").click(); } };
+  $$("#cs").onclick = async () => {
+    if (!st.sel || st.sel.type !== "dm") return note("Wähle zuerst ein Gespräch.");
+    try {
+      await keyFor(st.sel.with);
+      const mine = await E2EE.fingerprint(st.ident.publicJwk);
+      const theirs = await E2EE.fingerprint(st.pubs[st.sel.with]);
+      note(`Vergleicht diese Nummern persönlich mit ${st.sel.with}:\nDeine Nummer: ${mine}\n${st.sel.with}: ${theirs}`);
+    } catch(e) { note(e.message); }
+  };
+
+  (async () => {
+    if (!me){ note("Bitte einmal abmelden und neu anmelden, damit der Chat deinen Namen kennt."); return; }
+    st.ident = await ensureIdentity();
+    const u = await api("/api/chat/users");
+    $$("#cu").innerHTML = u.users.map(x => `<option>${esc(x)}</option>`).join("") || "<option value=''>Niemand verfügbar</option>";
+    await loadConvs();
+  })().catch(e => note(e.message));
+
+  const timer = setInterval(() => { loadConvs().then(pull).catch(() => {}); }, 3000);
+  return () => clearInterval(timer);
+}
+
+// ---------- Ergebnisse in Dateien speichern ----------
+let currentSaver = null;
+function setSaver(fn){ currentSaver = fn; }
+function toast(t){
+  const d = document.createElement("div");
+  d.textContent = t;
+  d.style.cssText = "position:fixed;bottom:64px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:8px 14px;border-radius:10px;z-index:1200;font-size:13px";
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 2200);
+}
+function saveResult(fn){
+  const r = fn();
+  if (!r || !S) return;
+  if (r.kind === "image" && r.text.length > 400000) return toast("Das Bild ist zu groß zum Speichern.");
+  S.files.push({id: Date.now().toString(36), name: r.name, text: r.text, kind: r.kind || "file"});
+  save();
+  toast("„" + r.name + "“ in Dateien gespeichert");
+}
+
+// ---------- Zeichnen (Farben, Pinselgrößen, Radierer, Rückgängig) ----------
+function paintApp(b){
+  b.innerHTML = `<div id="pt" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px"></div>
+    <canvas width="520" height="320" style="background:#fff;border-radius:8px;cursor:crosshair;max-width:100%;touch-action:none;align-self:center"></canvas>`;
+  const c = b.querySelector("canvas"), g = c.getContext("2d"), tools = b.querySelector("#pt");
+  const cols = ["#111111", "#ffffff", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#8d6e63", "#ff69b4"];
+  const sizes = {S: 2, M: 5, L: 12};
+  let color = cols[0], size = sizes.M, eraser = false, drawing = false;
+  const undo = [];
+  const snap = () => { undo.push(g.getImageData(0, 0, c.width, c.height)); if (undo.length > 20) undo.shift(); };
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  tools.innerHTML = cols.map(x => `<button data-c="${x}" title="Farbe" style="width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:${x};cursor:pointer"></button>`).join("")
+    + Object.keys(sizes).map(k => `<button class="btn ghost" data-s="${k}">${k}</button>`).join("")
+    + `<button class="btn ghost" id="er">Radierer</button><button class="btn ghost" id="un">Rückgängig</button><button class="btn ghost" id="cl">Leeren</button>`;
+  tools.querySelectorAll("[data-c]").forEach(x => x.onclick = () => { color = x.dataset.c; eraser = false; });
+  tools.querySelectorAll("[data-s]").forEach(x => x.onclick = () => { size = sizes[x.dataset.s]; });
+  tools.querySelector("#er").onclick = () => { eraser = !eraser; };
+  tools.querySelector("#un").onclick = () => { const im = undo.pop(); if (im) g.putImageData(im, 0, 0); };
+  tools.querySelector("#cl").onclick = () => { snap(); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); };
+  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.onpointerdown = e => {
+    drawing = true; snap();
+    g.lineCap = "round"; g.lineWidth = eraser ? size * 3 : size;
+    g.strokeStyle = eraser ? "#ffffff" : color;
+    g.beginPath(); g.moveTo(...pos(e));
+  };
+  c.onpointermove = e => { if (drawing){ g.lineTo(...pos(e)); g.stroke(); } };
+  c.onpointerup = c.onpointerleave = () => { drawing = false; };
+  setSaver(() => ({name: "Zeichnung.png", kind: "image", text: c.toDataURL("image/png")}));
+}
+
+// ---------- Desktop: Symbole, Ordner, Ziehen ----------
+let suppressClick = false;
+function folderIcon(f){
+  const mini = f.apps.filter(k => S.installed.includes(k) && APPS[k]).slice(0, 4)
+    .map(k => `<div style="border-radius:4px;background:${APPS[k].bg}"></div>`).join("");
+  return `<div class="icon" data-f="${esc(f.id)}"><div class="tile" style="background:#2c3240;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;width:60px;height:60px">${mini}</div><div>${esc(f.name)}</div></div>`;
+}
+function renderDesktop(){
+  const d = $("#desktop");
+  S.folders = S.folders || [];
+  const inFolder = new Set();
+  S.folders.forEach(f => f.apps.forEach(k => inFolder.add(k)));
+  const folders = S.folders.filter(f => f.apps.some(k => S.installed.includes(k) && APPS[k])).map(folderIcon).join("");
+  const apps = S.installed.filter(k => APPS[k] && !inFolder.has(k)).map(iconHtml).join("");
+  d.innerHTML = folders + apps;
+  d.querySelectorAll(".icon[data-k]").forEach(bindIcon);
+  d.querySelectorAll(".icon[data-f]").forEach(el => el.onclick = () => openFolder(el.dataset.f));
+}
+function bindIcon(el){
+  el.onclick = () => { if (!suppressClick) launch(el.dataset.k); };
+  el.onpointerdown = e => {
+    if (e.button > 0) return;
+    const k = el.dataset.k, sx = e.clientX, sy = e.clientY;
+    let moved = false;
+    const mv = ev => {
+      if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 8){ moved = true; el.style.opacity = ".5"; }
+    };
+    const up = ev => {
+      removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+      el.style.opacity = "";
+      if (!moved) return;
+      suppressClick = true; setTimeout(() => suppressClick = false, 50);
+      dropOn(k, ev.clientX, ev.clientY);
+    };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up);
+  };
+}
+function dropOn(k, x, y){
+  const target = document.elementFromPoint(x, y)?.closest(".icon");
+  const removeFromFolders = key => S.folders.forEach(f => f.apps = f.apps.filter(a => a !== key));
+  if (target && target.dataset.f){
+    const f = S.folders.find(z => z.id === target.dataset.f);
+    if (f){ removeFromFolders(k); f.apps.push(k); }
+  } else if (target && target.dataset.k && target.dataset.k !== k){
+    const other = target.dataset.k;
+    removeFromFolders(k); removeFromFolders(other);
+    S.folders.push({id: Date.now().toString(36), name: "Ordner", apps: [other, k]});
+  } else if (!target){
+    removeFromFolders(k);
+  }
+  S.folders = S.folders.filter(f => f.apps.length > 0);
+  save(); renderDesktop();
+}
+function openFolder(id){
+  const f = S.folders.find(z => z.id === id); if (!f) return;
+  openWin("folder-" + id, f.name, 340, 300, b => {
+    const render = () => {
+      b.innerHTML = `<div class="row"><input id="fnm" value="${esc(f.name)}" style="flex:1"><button class="btn ghost" id="fren">Umbenennen</button></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;overflow:auto;align-content:start;flex:1;min-height:0;margin-top:10px">${f.apps.filter(k => S.installed.includes(k) && APPS[k])
+          .map(k => `<div class="icon" data-k="${k}" style="width:auto">${tileHtml(k)}<div>${esc(APPS[k].name)}</div></div>`).join("")}</div>
+        <div class="row" style="margin:10px 0 0"><button class="btn ghost" id="fdel">Ordner auflösen</button></div>`;
+      b.querySelectorAll(".icon[data-k]").forEach(el => el.onclick = () => launch(el.dataset.k));
+      b.querySelector("#fren").onclick = () => {
+        f.name = b.querySelector("#fnm").value.trim().slice(0, 30) || "Ordner";
+        save(); renderDesktop();
+        const w = wins.get("folder-" + id);
+        if (w){ w.title = f.name; w.el.querySelector(".wh span").textContent = f.name; refreshTasks(); }
+      };
+      b.querySelector("#fdel").onclick = () => { S.folders = S.folders.filter(z => z.id !== id); save(); closeWin("folder-" + id); renderDesktop(); };
+    };
+    render();
+  });
+}
+
+// ---------- Start ----------
+(async () => {
+  if (token){
+    try { await startSession(); return; }
+    catch(e) { if (e.status === 401){ token = null; localStorage.removeItem("webos.token"); } }
+  }
+  $("#auth").classList.remove("hidden"); setMode("login");
+})();
+tickTb();
+</script>
+</body>
+</html>
